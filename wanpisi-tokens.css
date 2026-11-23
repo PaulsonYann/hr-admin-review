@@ -1,0 +1,31 @@
+/* 万匹斯统一目标变量；需由项目组件映射，不自动覆盖旧系统。 */
+:root {
+ --wp-font: 'DM Sans', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+ --wp-primary:#0756ed; --wp-primary-hover:#0645bf; --wp-selected:#eaf1ff; --wp-selected-strong:#dbe7ff;
+ --wp-page:#f7f9fd; --wp-panel:#fff; --wp-surface:#f3f6fc; --wp-text:#26364e; --wp-muted:#718096; --wp-label:#667085;
+ --wp-border:#e7eaf0; --wp-accent-border:#b9cef9;
+ --wp-success:#176d65; --wp-success-bg:#e6f4ef; --wp-danger:#c62d39; --wp-danger-bg:#fff0f0;
+ --wp-warning:#d97a06; --wp-warning-bg:#fff9ef; --wp-neutral:#566174; --wp-neutral-bg:#eef0f3;
+ --wp-purple:#7139a5; --wp-purple-bg:#f1eafa;
+ --wp-body-size:14px; --wp-body-line:22px; --wp-label-size:13px; --wp-label-line:20px; --wp-small-size:12px; --wp-small-line:20px;
+ --wp-title-size:24px; --wp-title-line:30px; --wp-dialog-title-size:20px; --wp-dialog-title-line:28px;
+ --wp-section-size:16px; --wp-section-line:24px; --wp-sidebar:228px; --wp-topbar:60px;
+ --wp-content-padding:20px 24px 24px; --wp-module-gap:16px; --wp-group-gap:20px;
+ --wp-nav-height:42px; --wp-nav-padding:9px 12px; --wp-nav-gap:10px; --wp-nav-radius:7px;
+ --wp-radius:6px; --wp-card-radius:8px; --wp-modal-radius:12px; --wp-border-width:1px;
+ --wp-button-height:36px; --wp-button-line:20px; --wp-button-padding:7px 12px;
+ --wp-small-button-height:32px; --wp-small-button-padding:5px 10px;
+ --wp-input-height:38px; --wp-input-padding:7px 10px; --wp-icon:18px; --wp-icon-hit:32px; --wp-icon-stroke:1.65;
+ --wp-form-gap:11px 12px; --wp-field-label-gap:4px; --wp-textarea-min-height:70px;
+ --wp-table-head-padding:10px 12px; --wp-table-cell-padding:9px 12px; --wp-table-row-min-height:54px;
+ --wp-modal-width:560px; --wp-modal-padding:20px 22px; --wp-modal-margin:32px; --wp-info-width:440px;
+ --wp-drawer-width:50vw; --wp-drawer-min-width:680px; --wp-drawer-padding:28px;
+ --wp-overlay:#20385938; --wp-drawer-z:40; --wp-modal-z:70; --wp-toast-z:100;
+ --wp-toast-duration:2600ms; --wp-transition:150ms; --wp-disabled-opacity:.45;
+}
+@media(max-width:1350px){:root{--wp-sidebar:200px;--wp-content-padding:18px 20px 22px}}
+@media(max-width:1100px){:root{--wp-drawer-width:70vw;--wp-drawer-min-width:620px}}
+@media(max-width:760px){:root{--wp-sidebar:74px;--wp-content-padding:16px}}
+@media(max-width:700px){:root{--wp-drawer-width:96vw;--wp-drawer-min-width:0px;--wp-drawer-padding:18px}}
+@media(max-width:620px){:root{--wp-modal-margin:24px;--wp-modal-padding:18px}}
+@media(prefers-reduced-motion:reduce){:root{--wp-transition:0ms}}
