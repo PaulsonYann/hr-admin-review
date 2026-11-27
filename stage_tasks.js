@@ -34,4 +34,4 @@ const checklistAct=act;act=async function(el){
   return result;
  });
 };
-const checklistShell19=shell;shell=function(){return checklistShell19().replaceAll('V1.8','V1.11')};
+const checklistShell19=shell;shell=function(){return checklistShell19().replaceAll('V1.8','V1.12')};

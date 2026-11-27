@@ -29,7 +29,7 @@ const v15Act=act;act=async function(el){let a=el.dataset.act,id=el.dataset.id;if
 switch(a){
 case 'v15-onboard':state.onboardTab=el.dataset.tab;await navigate('onboarding');break;
 case 'v15-settings-page':await closeDrawer();if(!drawer)await navigate(el.dataset.page);break;
-case 'v15-hr':openDrawer('指定人事负责人',`<form id="v15-hr-form">${field('小慧对应的人事账号',select('account',v15Data().staff.filter(a=>a.role==='hr').map(a=>[a.id,a.name]),v15Data().hr_account,'请选择'))}${notice('用于私密回访访问及考勤待办，不自动增加模块权限。')}</form>`,btn('取消','close-drawer')+btn('保存负责人','v15-hr-save','','primary'));break;
+case 'v15-hr':openDrawer('指定人事负责人',`<form id="v15-hr-form">${field('演示人事账号',select('account',v15Data().staff.filter(a=>a.role==='hr').map(a=>[a.id,a.name]),v15Data().hr_account,'请选择'))}${notice('用于私密回访访问及考勤待办，不自动增加模块权限。')}</form>`,btn('取消','close-drawer')+btn('保存负责人','v15-hr-save','','primary'));break;
 case 'v15-hr-save':await busy(async()=>{await api('/api/v15',{action:'hr',account:val('account',$('#v15-hr-form'))});await closeDrawer(true);await refresh();toast('人事负责人已保存')});break;
 case 'v15-assign':v15Assign(el.dataset.eid);break;
 case 'v15-assign-save':await busy(async()=>{let f=$('#v15-assign-form'),eid=val('eid',f),month=val('month',f),old=drawer.assignmentSnapshot?.find(a=>a.eid===eid);if(drawer.assignmentMonth!==month)throw Error('月份分配正在读取，请稍后再保存');await api('/api/v15',{action:'assign',month,eid,evaluator:val('evaluator',f),version:old?.version||0});await closeDrawer(true);await refresh();toast('评估人已分配')});break;

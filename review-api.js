@@ -13,6 +13,27 @@ let x={id:'review-exam',space:'demo',paper_id:paper.id,title:'新人理论考试
 function parse(text){must(typeof text==='string'&&new TextEncoder().encode(text).length<=500000,'请填写500KB以内的试卷');let p={title:'',description:'',total_score:null,questions:[]},type=null,q=null;const types={单选题:'single',多选题:'multiple',判断题:'true_false',简答题:'short_answer'};const finish=()=>{if(!q)return;must(q.order===p.questions.length+1,'题号须从1连续排列');must(q.points>0&&Number.isFinite(q.points),'题目缺少有效分值');let keys=q.options.map(o=>o.key);must(new Set(keys).size===keys.length,'选项重复');if(['single','multiple'].includes(q.type)){must(keys.length>=2,'选择题至少两个选项');let answers=Array.isArray(q.answer)?q.answer:[q.answer];must(answers.length>=(q.type==='multiple'?2:1)&&new Set(answers).size===answers.length&&answers.every(v=>keys.includes(v)),'答案必须是有效选项')}else if(q.type==='true_false')must(['对','错'].includes(q.answer),'判断题答案须为对或错');else must(q.reference_answer,'简答题缺少参考答案');p.questions.push(q);q=null};
 for(let raw of text.replace(/\r/g,'').split('\n')){let l=raw.trim(),m;if(!l)continue;if(m=l.match(/^# (?:试卷标题|航线任务标题)[：:](.+)$/)){must(!p.title,'标题重复');p.title=m[1].trim()}else if(m=l.match(/^(?:总分|总成长分)[：:](.+)$/)){must(p.total_score===null,'总分重复');p.total_score=Number(m[1])}else if(l.startsWith('说明：'))p.description=l.slice(3);else if(l.startsWith('## ')){finish();type=types[l.slice(3).trim()];must(type,'不支持的题型')}else if(m=l.match(/^### (\d+)[.、．]\s*(.+)$/)){finish();must(type,'题目前缺少题型');q={order:Number(m[1]),type,prompt:m[2],points:0,options:[],answer:null,explanation:'',reference_answer:'',rubric:[]}}else if(q){if(m=l.match(/^分值[：:](.+)$/))q.points=Number(m[1]);else if(m=l.match(/^([A-Z])[.、．]\s*(.+)$/))q.options.push({key:m[1],text:m[2]});else if(m=l.match(/^答案[：:](.+)$/))q.answer=q.type==='multiple'?m[1].trim().replaceAll('，',',').split(',').map(v=>v.trim()).sort():({'正确':'对','错误':'错'}[m[1].trim()]||m[1].trim());else if(m=l.match(/^参考答案[：:](.+)$/))q.reference_answer=m[1].trim();else if(l.startsWith('解析：'))q.explanation=l.slice(3);else if(l.startsWith('评分要点：')){if(l.slice(5))q.rubric.push(l.slice(5))}else if(l.startsWith('- '))q.rubric.push(l.slice(2));else throw Error('无法识别的试卷行：'+l)}else throw Error('无法识别的试卷行：'+l)}finish();must(p.title&&p.questions.length&&p.questions.length<=200,'缺少试卷标题或有效题目');must(Number.isFinite(p.total_score)&&p.total_score>0&&Math.abs(p.questions.reduce((n,q)=>n+q.points,0)-p.total_score)<.000001,'题目分值之和必须等于总分');return p;}
 try{db=JSON.parse(sessionStorage.getItem(KEY))}catch{}if(!db)db=setup();
+// Add missing public examples once; never replace reviewers' edits or attempts.
+if(!db.sample_tasks_v112){
+ db.tasks??=[];
+ const stages=['入职准备','试岗','试用期','转正评估'];
+ const samples=[
+  ['e08','商务',[['入职资料核对','开发工具与账号准备'],['产品卖点学习','模拟客户需求记录'],['客户跟进计划整理','客户沟通周复盘'],['阶段成果资料整理','转正评估沟通']],'e04'],
+  ['e05','客服',[['入职资料核对','客服工具配置'],['客服回复规范学习','模拟工单处理'],['常见问题整理','服务记录复盘'],['服务案例汇总','转正评估沟通']],'e09'],
+  ['e03','产品',[['入职资料核对','产品资料库熟悉'],['产品信息核对练习','产品参数整理'],['产品资料维护','跨部门需求沟通'],['阶段工作汇总','转正评估沟通']],'e01']
+ ];
+ const base=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Shanghai'});
+ for(const [eid,job,titles,mentor] of samples){
+  if(!db.employees.some(e=>e.id===eid&&e.active))continue;
+  if(!db.trials.some(t=>t.eid===eid))db.trials.push({id:'review-trial-v112-'+eid,space:'demo',eid,name:db.employees.find(e=>e.id===eid).name,role:job,version:1,updated:stamp(),theory_result:'待设置',supervisor_only:false,payload:{state:'试岗中',start:base,end:'',supervisor:mentor,paper:'',max_score:null,pass_score:null,score:null,theory_evidence:'',practical_result:'待评价',practical_evidence:'',note:'虚构流程演练，不代表实际员工'}});
+  for(let si=0;si<stages.length;si++)for(let i=0;i<titles[si].length;i++){
+   let tid='review-task-v112-'+eid+'-'+si+'-'+i;if(db.tasks.some(t=>t.id===tid))continue;
+   let operator=si===0&&i===0?'e06':mentor,person=db.employees.find(e=>e.id===operator),day=new Date(base+'T00:00:00+08:00');day.setUTCDate(day.getUTCDate()+si*7+i);
+   db.tasks.push({id:tid,eid,stage:stages[si],title:titles[si][i],operator,operator_name:person.name,operator_active:!!person.active,due:day.toLocaleDateString('sv-SE',{timeZone:'Asia/Shanghai'})+'T10:00',done:false,completed:'',version:1});
+  }
+ }
+ db.sample_tasks_v112=true;
+}
 const manager=()=>['owner','hr'].includes(who().role);const staff=()=>db.employees.map(e=>({...e,eligible:db.accounts.some(a=>a.eid===e.id&&a.enabled&&a.modules.includes('exams'))}));
 function save(){try{sessionStorage.setItem(KEY,JSON.stringify(db))}catch{}}
 function log(action,target=''){db.logs.unshift({id:id(),at:stamp(),space:'demo',actor:who().id,actor_name:role==='owner'?'评审老板':role==='hr'?'示例人事':'示例员工辛',module:'exams',action,target,result:'演示',detail:{note:'仅本浏览器模拟'}})}
