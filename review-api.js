@@ -42,11 +42,19 @@ if(path==='/api/exam-entry'){
 }
 if(path==='/api/v15'&&!b)return {assignments:copy(db.assignments||[]),assigned:[],staff:db.accounts.map(a=>({...copy(a),name:a.role==='owner'?'评审老板':db.employees.find(e=>e.id===a.eid)?.name||'示例账号',active:true})),reminders:[],paper_sources:[],private_visits:admin,hr_account:db.accounts.find(a=>a.role==='hr')?.id};
 if(path==='/api/v16'&&!b)return {plans:db.policies.map(r=>({id:r.payload.id,title:r.payload.title,revision:r.revision,plan:copy(r.payload.update_plan||{}),state:r.payload.update_plan?.completed_at?'已完成':r.payload.update_plan?.due?'进行中':'待排期',remind:false}))};
-if(path==='/api/stage-tasks'&&!b)return {tasks:copy(db.tasks||[]).filter(t=>admin||t.eid===eid||t.operator===eid).map(t=>({...t,can_toggle:admin||t.operator===eid})),can_create:who().role==='hr'};
+if(path==='/api/stage-tasks'&&!b)return {tasks:copy(db.tasks||[]).filter(t=>admin||t.eid===eid||t.operator===eid).map(t=>({...t,can_toggle:admin,can_edit:admin&&!!find(db.employees,t.eid).active})),can_create:admin};
 if(path==='/api/employees'&&!b)return {employees:copy(db.employees).map(e=>({...e,employment_version:e.employment_version||1,departure_date:e.departure_date||''})),history:[]};
 if(path==='/api/stage-tasks'&&b){
- db.tasks??=[];let prior=db.requests[b.request_id];if(prior)return copy(prior.result);
- let t;if(b.action==='create'){must(who().role==='hr','仅虚构人事视角可添加');must(b.title?.trim()&&b.operator&&b.due,'请补全任务');let operator=find(db.employees,b.operator);t={id:id(),eid:b.eid,stage:b.stage,title:b.title,operator:b.operator,operator_name:operator.name,operator_active:!!operator.active,due:b.due,completed:'',done:false,version:1};db.tasks.push(t)}else{t=find(db.tasks,b.id);must(admin||t.operator===eid,'请切换负责人视角');must(t.version===b.version,'任务已更新');t.done=!!b.done;t.completed=t.done?stamp():'';t.version++}let result={ok:true,id:t.id};db.requests[b.request_id]={result};return result;
+ must(admin,'员工仅可查看任务');must(['create','update','toggle'].includes(b.action),'任务操作无效');must(typeof b.request_id==='string'&&b.request_id.length>=8,'请求编号无效');
+ db.tasks??=[];let key='stage:'+who().id+':'+b.request_id,body=JSON.stringify(b),prior=db.requests[key];if(prior){must(prior.body===body,'重复请求内容不一致');return copy(prior.result)}
+ let t;if(b.action!=='create'){t=find(db.tasks,b.id);must(t.version===b.version,'任务已更新，请重新读取')}
+ let target=b.action==='create'?b.eid:t.eid;must(find(db.employees,target).active,'离职员工任务只读');
+ if(['create','update'].includes(b.action)){
+  must(typeof b.title==='string'&&b.title.trim()&&b.title.length<=200,'请填写200字以内任务');let operator=find(db.employees,b.operator);must(operator.active,'请选择在职负责人');must(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(b.due)&&Number.isFinite(Date.parse(b.due)),'请填写有效时间');
+  if(b.action==='create'){must(['入职准备','试岗','试用期','转正评估'].includes(b.stage),'阶段不正确');t={id:id(),eid:b.eid,stage:b.stage,completed:'',done:false,version:1};db.tasks.push(t)}else t.version++;
+  Object.assign(t,{title:b.title.trim(),operator:b.operator,operator_name:operator.name,operator_active:true,due:b.due});
+ }else{must(typeof b.done==='boolean','完成状态无效');t.done=b.done;t.completed=t.done?stamp():'';t.version++}
+ let result={ok:true,id:t.id,version:t.version};db.requests[key]={body,result};return result;
 }
 if(path==='/api/v15'&&b){
  must(admin,'请切换管理视角');
